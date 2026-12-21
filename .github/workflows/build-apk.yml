@@ -41,7 +41,7 @@ jobs:
           if [ ! -d "android" ]; then npx cap add android; fi
           node -e 'const fs=require("fs"),p="android/app/build.gradle";if(fs.existsSync(p)){let g=fs.readFileSync(p,"utf8"),n=Math.max(1,Number(process.env.BUILD_RUN_NUMBER||"1"));g=g.replace(/versionCode(\s*=?\s*)\d+/,"versionCode$1"+n);g=g.replace(/versionName(\s*=?\s*)"[^"]+"/,"versionName$1\"1.0."+n+"\"");fs.writeFileSync(p,g);}'
           npx cap sync android
-          for dir in android/app/src/main/res/mipmap-*; do if [ -d "$dir" ]; then cp -f public/pwa-512x512.png "$dir/ic_launcher.png" 2>/dev/null || true; cp -f public/pwa-512x512.png "$dir/ic_launcher_round.png" 2>/dev/null || true; cp -f public/pwa-512x512.png "$dir/ic_launcher_foreground.png" 2>/dev/null || true; fi; done
+          if [ -f public/pwa-512x512.png ]; then rm -f android/app/src/main/res/mipmap-anydpi-v26/*.png; for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do if [ -d "android/app/src/main/res/$d" ]; then cp -f public/pwa-512x512.png "android/app/src/main/res/$d/ic_launcher.png"; cp -f public/pwa-512x512.png "android/app/src/main/res/$d/ic_launcher_round.png"; cp -f public/pwa-512x512.png "android/app/src/main/res/$d/ic_launcher_foreground.png"; fi; done; fi
           if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true; fi
           cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload APK artifact
