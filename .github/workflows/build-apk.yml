@@ -1,60 +1,49 @@
 name: Build Android APK
-
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
-
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
-
       - name: Restore Android debug keystore
-       uses: actions/cache@v4
+        uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: pakflag-android-debug-keystore-v1
-
       - name: Ensure Android debug keystore exists
         run: |
           mkdir -p ~/.android
           if [ ! -f ~/.android/debug.keystore ]; then keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"; fi
-
-      - name: Instll dependencies
+      - name: Install dependencies
         run: npm install --legacy-peer-deps
-
       - name: Build web app
         run: npm run build
-
       - name: Setup Capacitor Android and build APK
         env:
           BUILD_RUN_NUMBER: ${{ github.run_number }}
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications --legacy-peer-deps
           rm -f capacitor.config.ts
-          node -e "require('fs').writeFileSync('capacitor.config.json',JSON.stringify({appId:'pk.edu.akflag.erp',appName:'PAK FLAG SCHOOL ERP',webDir:'dist',server:{androidScheme:'https'},android:{allowMixedContent:false,captureInput:true,webContentsDebuggingEnabled:false}},null,2));"
+          node -e "require('fs').writeFileSync('capacitor.config.json',JSON.stringify({appId:'pk.edu.pakflag.erp',appName:'PAK FLAG SCHOOL ERP',webDir:'dist',server:{androidScheme:'https'},android:{allowMixedContent:false,captureInput:true,webContentsDebuggingEnabled:false}},null,2));"
           if [ ! -d "android" ]; then npx cap add android; fi
-          node -e 'const fs=require("fs"),p="android/app/build.gradle";if(fs.existsSync(p)){let g=fs.readFileSync(p,"utf8"),n=Math.max(1,Number(process.env.BUILD_RUN_NUMBER||"1"));g=g.replace(/versionCode(\s*=?\s*)\d+/,"versionCode$1"+n);g=g.replace(/versionNam(\s*=?\s*)"[^"]+"/,"versionName$1\"1.0."+n+"\"");fs.writeFileSync(p,g);}'
+          node -e 'const fs=require("fs"),p="android/app/build.gradle";if(fs.existsSync(p)){let g=fs.readFileSync(p,"utf8"),n=Math.max(1,Number(process.env.BUILD_RUN_NUMBER||"1"));g=g.replace(/versionCode(\s*=?\s*)\d+/,"versionCode$1"+n);g=g.replace(/versionName(\s*=?\s*)"[^"]+"/,"versionName$1\"1.0."+n+"\"");fs.writeFileSync(p,g);}'
           npx cap sync android
           for dir in android/app/src/main/res/mipmap-*; do if [ -d "$dir" ]; then cp -f public/pwa-512x512.png "$dir/ic_launcher.png" 2>/dev/null || true; cp -f public/pwa-512x512.png "$dir/ic_launcher_round.png" 2>/dev/null || true; cp -f public/pwa-512x512.png "$dir/ic_launcher_foreground.png" 2>/dev/null || true; fi; done
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tool/latest/bin/sdkmanager" ]; then yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true; fi
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true; fi
           cd android && chmod +x gradlew && ./gradlew assembleDebug
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
