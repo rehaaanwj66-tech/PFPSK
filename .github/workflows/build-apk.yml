@@ -35,7 +35,7 @@ jobs:
         env:
           BUILD_RUN_NUMBER: ${{ github.run_number }}
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications --legacy-peer-deps
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 --legacy-peer-deps
           rm -f capacitor.config.ts
           node -e "require('fs').writeFileSync('capacitor.config.json',JSON.stringify({appId:'pk.edu.pakflag.erp',appName:'PAK FLAG SCHOOL ERP',webDir:'dist',server:{androidScheme:'https'},android:{allowMixedContent:false,captureInput:true,webContentsDebuggingEnabled:false}},null,2));"
           if [ ! -d "android" ]; then npx cap add android; fi
